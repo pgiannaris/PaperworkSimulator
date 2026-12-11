@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Interactive Paperwork Lab</title>
+<meta name="claude:search" content="Interactive Paperwork Lab: a low-stakes practice tool where students fill out line-by-line recreations of real forms (IRS W-4, I-9, 1040, passport, driver license, FAFSA and more) plus lessons, quizzes, who-to-call practice, XP and badges. Students learn each form with a worked example, then try it alone for a different fictional person. Looks like paper forms on a desk. Similar to a form-filling simulator or life-skills trainer.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--desk:#e9eef6;--paper:#fff;--ink:#1a1a1a;--mute:#5b6370;--line:#b9c3d3;--blue:#2f6fd6;--blue-soft:#e3edfc;--bad:#b02e75;--bad-soft:#fbe6f1;--good:#2e7d32;--good-soft:#e5f4e6;--note:#f4d835;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--desk:#161b24;--paper:#222a36;--ink:#eef1f6;--mute:#a3adbd;--line:#445066;--blue:#7fb0ff;--blue-soft:#243a5e;--bad:#ff8cc3;--bad-soft:#4a2338;--good:#7fd484;--good-soft:#1f3b22}}
+:root[data-theme="dark"]{--desk:#161b24;--paper:#222a36;--ink:#eef1f6;--mute:#a3adbd;--line:#445066;--blue:#7fb0ff;--blue-soft:#243a5e;--bad:#ff8cc3;--bad-soft:#4a2338;--good:#7fd484;--good-soft:#1f3b22}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--desk);color:var(--ink);font:400 16px/1.5 Roboto,system-ui,sans-serif}
+main{max-width:920px;margin:0 auto;padding:20px 16px 56px}
+h1{font-weight:900;font-size:clamp(28px,6vw,44px);line-height:1.05;margin:8px 0 6px;letter-spacing:-.02em}
+h2{font-size:22px;margin:0 0 4px}
+p{margin:0 0 12px}
+.sub{color:var(--mute);max-width:60ch}
+.steps{display:flex;gap:6px;margin:18px 0;flex-wrap:wrap}
+.steps span{font-size:13px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+.steps span.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:500}
+.steps span.done{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+.layout{display:grid;grid-template-columns:260px 1fr;gap:16px;align-items:start}
+@media(max-width:760px){.layout{grid-template-columns:1fr}}
+.id{background:var(--note);color:#1a1a1a;padding:14px 16px;border-radius:4px;box-shadow:2px 3px 0 rgba(0,0,0,.18);transform:rotate(-.8deg);font-size:14px}
+.id h3{margin:0 0 6px;font-size:16px}
+.id dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 8px}
+.id dt{font-weight:700}.id dd{margin:0}
+.paper{background:var(--paper);border:1px solid var(--line);border-radius:3px;padding:22px 22px 26px;box-shadow:0 2px 0 var(--line)}
+.paper header{border-bottom:3px double var(--line);padding-bottom:10px;margin-bottom:16px}
+.paper header small{color:var(--mute)}
+.f{margin-bottom:14px}
+.f label{display:block;font-weight:500;font-size:14px;margin-bottom:3px}
+.f input[type=text],.f select{width:100%;font:inherit;padding:9px 10px;border:1.5px solid var(--line);border-radius:3px;background:transparent;color:var(--ink)}
+.f input:focus,.f select:focus,button:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+.f .chk{display:flex;gap:10px;align-items:flex-start;font-weight:400}
+.f .chk input{margin-top:5px}
+.hintbtn{background:none;border:0;color:var(--blue);font:inherit;font-size:13px;padding:2px 0;cursor:pointer;text-decoration:underline}
+.hint{font-size:13px;color:var(--mute);background:var(--blue-soft);padding:6px 10px;border-radius:3px;margin-top:4px}
+.f.err input,.f.err select{border-color:var(--bad);background:var(--bad-soft)}
+.btn{font:inherit;font-weight:700;border:0;border-radius:4px;padding:11px 18px;background:var(--blue);color:#fff;cursor:pointer;margin:6px 8px 0 0}
+.btn.alt{background:transparent;color:var(--blue);border:1.5px solid var(--blue)}
+.fb{border-left:5px solid var(--bad);background:var(--bad-soft);padding:10px 14px;margin:0 0 12px;border-radius:0 4px 4px 0}
+.fb.ok{border-color:var(--good);background:var(--good-soft)}
+.fb b{display:block}
+.fb .why{color:var(--mute);font-size:14px;margin-top:4px}
+.score{font-size:46px;font-weight:900;line-height:1}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+@media(max-width:560px){.cmp{grid-template-columns:1fr}}
+.cmp div{border:1px solid var(--line);border-radius:4px;padding:14px;background:var(--paper)}
+.tag{display:inline-block;font-size:12px;background:var(--blue-soft);color:var(--blue);padding:2px 8px;border-radius:99px;margin:2px 4px 2px 0}
+@media(prefers-reduced-motion:no-preference){.btn{transition:transform .1s}.btn:active{transform:translateY(1px)}}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal>div{background:var(--paper);color:var(--ink);max-width:460px;width:100%;border-radius:6px;padding:20px;border-top:6px solid var(--note);max-height:80vh;overflow:auto}
+.modal h3{margin:0 0 8px}
+.src{background:var(--paper);border:1px solid var(--line);border-radius:3px;padding:12px 14px;font-size:13px;margin-bottom:12px}
+.src h3{margin:0 0 6px;font-size:14px}
+.w2{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.w2 div{border:1px solid var(--line);padding:3px 6px}
+.w2 b{display:block;font-size:11px;color:var(--mute);font-weight:500}
+.alt-link{font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:14px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:14px;border-top:5px solid var(--blue)}
+.card h3{margin:0 0 2px;font-size:17px}.card small{color:var(--mute);display:block;margin-bottom:8px}
+.chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--blue-soft);color:var(--blue);margin:0 4px 6px 0}
+.chip.g{background:var(--good-soft);color:var(--good)}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.exp{font-size:13px;margin-top:4px;font-weight:500}
+.d1{--dc:#2e7d32;--ds:#e5f4e6}.d2{--dc:#2f6fd6;--ds:#e3edfc}.d3{--dc:#b45f00;--ds:#fff0d6}.d4{--dc:#b02e75;--ds:#fbe6f1}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .d1{--dc:#7fd484;--ds:#1f3b22}:root:not([data-theme="light"]) .d2{--dc:#7fb0ff;--ds:#243a5e}:root:not([data-theme="light"]) .d3{--dc:#ffc168;--ds:#4a3314}:root:not([data-theme="light"]) .d4{--dc:#ff8cc3;--ds:#4a2338}}
+:root[data-theme="dark"] .d1{--dc:#7fd484;--ds:#1f3b22}:root[data-theme="dark"] .d2{--dc:#7fb0ff;--ds:#243a5e}:root[data-theme="dark"] .d3{--dc:#ffc168;--ds:#4a3314}:root[data-theme="dark"] .d4{--dc:#ff8cc3;--ds:#4a2338}
+.card[class*=" d"]{border-top-color:var(--dc)}
+.chip.dl{background:var(--dc);color:#fff;font-weight:700}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .chip.dl{color:#111}}
+:root[data-theme="dark"] .chip.dl{color:#111}
+.card[class*=" d"] .btn:not(.alt){background:var(--dc)}
+.card[class*=" d"] .btn.alt{color:var(--dc);border-color:var(--dc)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .card[class*=" d"] .btn:not(.alt){color:#111}}
+:root[data-theme="dark"] .card[class*=" d"] .btn:not(.alt){color:#111}
+.tabb{font:inherit;font-size:14px;padding:6px 14px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--mute);cursor:pointer;margin:0 6px 8px 0}
+.tabb.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:500}
+.opt{display:block;width:100%;text-align:left;font:inherit;padding:10px 12px;margin:0 0 8px;border:1.5px solid var(--line);border-radius:4px;background:transparent;color:var(--ink);cursor:pointer}
+.opt.ok{border-color:var(--good);background:var(--good-soft)}.opt.no{border-color:var(--bad);background:var(--bad-soft)}
+details.card summary{cursor:pointer}.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--blue)}
+.bd{opacity:.45}.bd.on{opacity:1}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+var norm=function(s){return s.toLowerCase().replace(/[.,’'“”"]/g,"").replace(/\s+/g," ").trim()};
+var num=function(v){return Number(v.replace(/[$,\s]/g,""))};
+var dg=function(s){return s.replace(/\D/g,"")};
+var DATE=/^\d{2}\/\d{2}\/\d{4}$/;
+var J={first:"Jordan",mi:"A",last:"Rivera",full:"Jordan Alexander Rivera",dob:"03/14/2008",ssn:"000-12-1234",st:"412 Maple St, Apt 3",cz:"Hayward, CA 94541",addr:"412 Maple St, Apt 3, Hayward, CA 94541",oth:"N/A",bn:"",pob:"Oakland, California",mom:"Maria Lopez",dad:"Daniel Rivera",mail:"",ht:"5 ft 9 in",eyes:"Brown",vid:"D1234567",fs:"Single or Married filing separately",two:"1",s3:"",emp:"",docs:"Driver license + original Social Security card",req:"Replacement Social Security card",donor:"Yes",job:"Brightside Café",inc:"2150",rent:"1450",cos:"Yes",em:"Maria Lopez, (510) 555-0198",wages:"11480",box3:"12180",box4:"755.16",wh:"612",std:"15750",ti:"0",tax:"0",ref:"612",dep:"Dependent (parent info required)",hh:"4",col:"1",pagi:"61200",sagi:"",sign:"Student and one parent",
+x:{w4:"<b>Job 1:</b> Brightside Café, $16.50/hr × 30 hrs (about $495/wk). Keeping it.<br><b>Job 2 (this form):</b> Harbor Grocery, $19.50/hr × 25 hrs (about $487/wk), starts 01/11/2027.<br>Single, no dependents. Expects to owe federal tax in 2026.",
+i9:"First day of work: 01/11/2027. Harbor Grocery doesn’t use E-Verify. Never used another last name. U.S. citizen.<br>Owns: California driver license, original Social Security card, school ID, library card.",
+c:'<div class="w2"><div><b>W-2 Box 1 Wages</b>11,480.00</div><div><b>Box 2 Fed. tax withheld</b>612.00</div><div><b>Box 3 SS wages</b>12,180.00</div><div><b>Box 4 SS tax withheld</b>755.16</div><div><b>Box 5 Medicare wages</b>12,180.00</div><div><b>Box 6 Medicare tax</b>176.61</div></div>Single, no one claims Jordan as a dependent. No other income. Never sold, swapped or got paid in crypto in 2025. 2025 standard deduction (single): $15,750.',
+v:"U.S. citizen, will be 18 before the next election. Has California driver license D1234567. Doesn’t want to join any party.",
+s:"Lost the card. Born in Oakland, California. Mother’s name at her birth: Maria Lopez. Father: Daniel Rivera. Own name never changed.",
+d:"No glasses needed. Wants to be an organ donor. Mail goes to the home address.",
+p:"Height 5 ft 9 in, brown eyes. Never had a passport. Owns a certified birth certificate (state seal).",
+r:"Apartment rent: $1,450/mo. Pay stub: gross monthly income $2,150.00. Employer: Brightside Café. Emergency contact: Maria Lopez, (510) 555-0198. Landlords often want income of at least 3× rent.",
+f:"Age 18, single, no kids. Parents’ 2025 AGI $61,200. Household: 4 (including Jordan). 1 person in college (Jordan). Jordan’s own 2025 AGI: $11,480."}};
+var T={first:"Maya",mi:"G",last:"Okafor-Bell",full:"Maya Grace Okafor-Bell",dob:"09/02/2005",ssn:"000-45-6789",st:"88 Cedar Ave, Unit 12",cz:"San Jose, CA 95112",addr:"88 Cedar Ave, Unit 12, San Jose, CA 95112",oth:"Okafor",bn:"Maya Grace Okafor",pob:"Houston, Texas",mom:"Adaeze Nwosu",dad:"Emeka Okafor",mail:"PO Box 4410, San Jose, CA 95150",ht:"5 ft 5 in",eyes:"Hazel",vid:"6789",fs:"Married filing jointly or Qualifying surviving spouse",two:"1",s3:"",emp:"",docs:"U.S. passport",req:"Change in information on my record",donor:"No",job:"Meridian Dental Group",inc:"5600",rent:"1800",cos:"No",em:"Chidi Bell, (408) 555-0123",wages:"25650",box3:"27200",box4:"1686.40",wh:"1140",std:"15750",ti:"9900",tax:"993",ref:"147",dep:"Independent",hh:"2",col:"1",pagi:"",sagi:"52300",sign:"Student and spouse",
+x:{w4:"Married to Chidi Bell, who works full time at about the same pay. Maya’s new job (this form): Meridian Dental Group, $29/hr × 40 hrs (about $1,160/wk). Chidi earns about $1,175/wk, so his form carries any dependent or credit amounts. No children. They expect to owe federal tax in 2026.",
+i9:"First day: 01/05/2027. Meridian doesn’t use E-Verify. Used the last name Okafor before marrying. U.S. citizen.<br>Owns: U.S. passport, original Social Security card, California ID.",
+c:'<div class="w2"><div><b>W-2 Box 1 Wages</b>25,650.00</div><div><b>Box 2 Fed. tax withheld</b>1,140.00</div><div><b>Box 3 SS wages</b>27,200.00</div><div><b>Box 4 SS tax withheld</b>1,686.40</div><div><b>Box 5 Medicare wages</b>27,200.00</div><div><b>Box 6 Medicare tax</b>394.40</div></div>Single in 2025 (married in 2026). No one claims Maya as a dependent. Bought $200 of bitcoin with cash in 2025 and kept it. 2025 standard deduction (single): $15,750.<br><b>Tax Table excerpt (practice, single):</b> taxable income at least $9,900 but under $9,950 → tax $993.',
+v:"U.S. citizen, age 21. No driver license or state ID number she wants to use; use the last four digits of the SSN. Doesn’t want to join any party.",
+s:"Married 06/2026; wants a card showing the new name. Born in Houston, Texas, as Maya Grace Okafor. Mother’s name at her birth: Adaeze Nwosu. Father: Emeka Okafor.",
+d:"Mail goes to PO Box 4410, San Jose, CA 95150. Does not want an organ donor designation.",
+p:"Height 5 ft 5 in, hazel eyes. Never had a passport. Owns a certified birth certificate (state seal).",
+r:"Apartment rent: $1,800/mo. Pay stub: gross monthly income $5,600.00. Employer: Meridian Dental Group. Emergency contact: Chidi Bell, (408) 555-0123. Landlords often want income of at least 3× rent.",
+f:"Age 21, married to Chidi 06/2026, no kids. Maya’s 2025 AGI: $25,650. Chidi’s 2025 AGI: $52,300. Household: Maya + Chidi. 1 person in college (Maya)."}};
+var NA=[["Legal name","full"],["Born","dob"],["SSN","ssn"],["Home address","addr"]];
+var SIG=["Signature (type your full legal name)","t","Sign your full legal name. Forms are signed under penalty of perjury and must match your ID.","full"];
+var DT=["Date signed (MM/DD/YYYY)","dt","Use today’s date as MM/DD/YYYY. Undated forms get sent back.",""];
+var YN=["Yes","No"];
+var F=[
+{id:"w4",n:"Form W-4 (2026)",o:"IRS · Employee’s Withholding Certificate",L:"https://www.irs.gov/forms-pubs/about-form-w-4",sh:NA,f:[
+["Step 1(a) First name and middle initial","t","First name plus only the middle initial. Payroll matches this to your Social Security record.",function(P){return P.first+" "+P.mi}],
+["Step 1(a) Last name","t","Exactly as on your Social Security card, or you get a mismatch notice.","last"],
+["Step 1(a) Social Security number","dig","Nine digits from your papers. A wrong one means wages aren’t credited to you.","ssn"],
+["Step 1(b) Address","t","Street and unit. Your W-2 is mailed here, so a wrong address means a lost tax form.","st"],
+["Step 1(c) City, state, ZIP","cz","City, state abbreviation and ZIP.","cz"],
+["Step 1(c) Filing status","s","First box: single. Second: married filing together. Third: you pay most of a home for a dependent. The wrong box means the wrong withholding table.","fs",["Single or Married filing separately","Married filing jointly or Qualifying surviving spouse","Head of household"]],
+["Step 2(c) Two jobs total","c","Check it if you and a spouse, or you alone, have exactly two jobs with about the same pay. Otherwise too little tax is withheld and you owe at filing.","two"],
+["Step 3 Dependents (amount)","t","With two jobs, Steps 3–4(b) go on only one form, the higher-paying job’s. Leave blank here if the other form carries it.","s3"],
+["Claim exemption from withholding?","s","Only if you owed no federal tax last year AND expect none this year. Claiming it wrongly means no tax is withheld and a big bill later.","No",["Yes, write “Exempt”","No"]],
+["Employers Only (name, address, EIN, first day)","t","This box is for your employer to fill in. Leave it blank.","emp"],SIG,DT]},
+{id:"i9",n:"Form I-9 Section 1",o:"USCIS · Employment Eligibility Verification",L:"https://www.uscis.gov/i-9",sh:NA,f:[
+["Last name (family name)","t","As on your documents.","last"],
+["First name (given name)","t","As on your documents.","first"],
+["Middle initial","t","One letter. Mismatches get flagged against your documents.","mi"],
+["Other last names used (write N/A if none)","t","Include maiden or previous names. Never leave it blank: write N/A.","oth"],
+["Address (street, city, state, ZIP)","ad","Full current address with unit and ZIP.","st"],
+["Date of birth (MM/DD/YYYY)","d","Two-digit month and day, four-digit year.","dob"],
+["U.S. Social Security number","dig","Optional unless the employer uses E-Verify. If it doesn’t, leave it blank. Don’t over-share.",""],
+["I attest, under penalty of perjury, that I am","s","This is a legal statement. A false answer can be a false statement on a federal form.","1. A citizen of the United States",["1. A citizen of the United States","2. A noncitizen national of the United States","3. A lawful permanent resident","4. An alien authorized to work"]],
+["Section 1 must be completed by","s","No later than your first day of work. Section 2 (documents) is due within 3 business days.","The first day of work",["Within 30 days of hire","The first day of work","Within 3 business days of hire"]],
+["Documents to show your employer","s","One List A document (like a U.S. passport) OR one ID plus one work-authorization document (like a license plus Social Security card). A photocopy won’t work.","docs",["Driver license only","U.S. passport","Driver license + original Social Security card","School ID + photocopy of Social Security card"]],SIG,DT]},
+{id:"c",n:"Form 1040 (tax year 2025)",o:"IRS · U.S. Individual Income Tax Return",L:"https://www.irs.gov/forms-pubs/about-form-1040",sh:NA.slice(0,3),f:[
+["Filing status","s","Single unless you’re married or pay most of a home for a dependent.","Single",["Single","Married filing jointly","Head of household"]],
+["Can someone claim you as a dependent?","s","If yes, your standard deduction shrinks.","No",YN],
+["Did you receive, sell, swap or dispose of digital assets in 2025?","s","Buying crypto with dollars and holding it is No. Selling, swapping, or being paid in it is Yes.","No",YN],
+["Wages from W-2","n","Use Box 1. Boxes 3 and 5 often differ, and the wrong one over-reports income and can trigger an IRS notice.","wages",function(v,P){return num(v)===Number(P.box3)?"That’s Box 3 or 5. Income tax uses Box 1.":0}],
+["Adjusted gross income","n","With no adjustments, AGI equals your total income.","wages"],
+["Standard deduction","n","Single filers: $15,750 for 2025. Missing it means paying tax you don’t owe.","std"],
+["Taxable income","n","Income minus deduction. It can’t go below zero: write 0 instead of a negative.","ti",function(v){return num(v)<0?"Taxable income can’t be negative. Write 0.":0}],
+["Tax","n","Look it up in the tax table from your papers, or $0 if taxable income is $0.","tax"],
+["Federal income tax withheld","n","W-2 Box 2, not Box 4 (Social Security tax).","wh",function(v,P){return num(v)===Number(P.box4)?"That’s Social Security tax (Box 4). Income tax is Box 2.":0}],
+["Refund","n","Withheld minus tax. A wrong refund delays processing and brings a notice.","ref"],SIG,DT]},
+{id:"v",n:"California voter registration",o:"California Secretary of State",L:"https://registertovote.ca.gov",sh:NA.slice(0,2).concat([NA[3]]),f:[
+["Are you a U.S. citizen?","s","Only citizens can register. Answering falsely is a crime.","Yes",YN],
+["Will you be 18 or older on Election Day?","s","You may pre-register at 16, but must be 18 to vote.","Yes",YN],
+["Legal name","t","Your full name as on your ID.","full"],
+["Date of birth (MM/DD/YYYY)","d","Month/day/year.","dob"],
+["Home address","ad","Where you live decides which races you vote in.","st"],
+["Driver license/ID number, or last 4 of SSN","t","Use your license or state ID number if you have one. Only if you don’t, use the last four digits of your SSN.","vid"],
+["Party preference","s","If you don’t want to join a party choose No Party Preference. American Independent is a real party, not “independent.”","No Party Preference",["Democratic","Republican","American Independent","No Party Preference"]],
+SIG,DT]},
+{id:"s",n:"Social Security card (SS-5)",o:"Social Security Administration",L:"https://www.ssa.gov/forms/ss-5.pdf",sh:NA.slice(0,2),f:[
+["Name to show on the card","t","Your current legal name.","full"],
+["Full name at birth (if different, else leave blank)","t","Fill in only if your name changed.","bn"],
+["Date of birth (MM/DD/YYYY)","d","Month/day/year.","dob"],
+["Place of birth","t","City and state.","pob"],
+["Mother’s name at her birth","t","Her birth surname, not a married name.","mom"],
+["Father’s name","t","Full name.","dad"],
+["What are you asking for?","s","Replacement is for lost cards. Changing your name after marriage is a change in your record. Original is first-time only.","req",["Original Social Security card","Replacement Social Security card","Change in information on my record"]],
+["Mailing address","ad","Where the card is mailed.","st"],
+["Your relationship to the card holder","s","You’re applying for yourself.","Self",["Self","Parent","Legal guardian"]],
+SIG,DT]},
+{id:"d",n:"California driver license (DL 44)",o:"California DMV · REAL ID application",L:"https://www.dmv.ca.gov/portal/driver-licenses-identification-cards/",sh:NA.slice(0,3),f:[
+["Legal name","t","As on your identity document.","full"],
+["Date of birth (MM/DD/YYYY)","d","Month/day/year.","dob"],
+["Social Security number","dig","Required by the DMV for a license.","ssn"],
+["Residence address","ad","Must match your proof of residency.","st"],
+["Mailing address if different (else blank)","t","Leave blank if mail comes to your home.","mail"],
+["Add organ donor designation?","s","Your choice, from your papers.","donor",YN],
+["What to bring for REAL ID","s","Proof of identity, your Social Security number, and two proofs of California residency, all originals.","Proof of identity + SSN + two proofs of CA residency",["Photo ID only","Proof of identity + SSN + two proofs of CA residency","Birth certificate only"]],
+SIG,DT]},
+{id:"p",n:"Passport application (DS-11)",o:"U.S. Department of State",L:"https://travel.state.gov/content/travel/en/passports.html",sh:NA.slice(0,3),f:[
+["Full name","t","As on your citizenship document.","full"],
+["Date of birth (MM/DD/YYYY)","d","Month/day/year.","dob"],
+["Place of birth","t","City and state.","pob"],
+["Social Security number","dig","Required. Leaving it off can cost you a fee and delay.","ssn"],
+["Height (like 5 ft 9 in)","t","As feet and inches.","ht"],
+["Eye color","s","From your papers.","eyes",["Brown","Blue","Green","Hazel"]],
+["Proof of citizenship to bring","s","A certified birth certificate with a state seal. Photocopies and hospital records are rejected.","Certified birth certificate with state seal",["Certified birth certificate with state seal","Photocopy of birth certificate","Hospital birth record","School ID"]],
+["How do you apply?","s","First-time passports must be done in person at an acceptance facility.","Apply in person at an acceptance facility",["Apply in person at an acceptance facility","Mail it in"]],
+["Signature (leave blank until an agent tells you)","t","Do NOT sign until the acceptance agent says to. Signing early voids the form.",""],
+["Date signed (leave blank until an agent tells you)","t","Same rule: the agent watches you sign and date.",""]]},
+{id:"r",n:"Apartment rental application",o:"Landlord application",L:"https://www.consumerfinance.gov/consumer-tools/",sh:NA.slice(0,2),f:[
+["Full legal name","t","As on your ID.","full"],
+["Date of birth (MM/DD/YYYY)","d","Month/day/year.","dob"],
+["Gross monthly income","n","Before taxes, monthly. Not hourly or yearly.","inc",function(v,P){var n=num(v);return n>10000?"That looks yearly. Applications want monthly.":n<100?"That looks hourly. Applications want monthly.":0}],
+["Current employer","t","Landlords call to verify income.","job"],
+["Will you need a co-signer?","s","Rent should be at most about one third of income. Compare rent to income.","cos",YN],
+["Most a CA landlord can ask for a security deposit","s","One month’s rent since 2024, with limited exceptions for small landlords.","One month’s rent",["One month’s rent","Two months’ rent","Three months’ rent"]],
+["Emergency contact (name, phone)","ct","Someone who isn’t you, with a phone number.","em"],
+SIG,DT]},
+{id:"f",n:"FAFSA (simplified)",o:"Federal Student Aid",L:"https://studentaid.gov/h/apply-for-aid/fafsa",sh:NA.slice(0,2),f:[
+["Dependency status","s","Under 24 means dependent unless an exception applies. Married students are independent.","dep",["Dependent (parent info required)","Independent"]],
+["Your 2025 adjusted gross income","n","From your tax return or W-2 papers.","wages"],
+["Household size","n","Dependents count the parents’ household. Independents count you, a spouse, and children.","hh"],
+["Number in college","n","Include yourself.","col"],
+["Parents’ 2025 AGI (blank if independent)","n","Only dependent students report parent income.","pagi"],
+["Spouse’s 2025 AGI (blank if not married)","n","Only married students report spouse income.","sagi"],
+["Who signs with an FSA ID?","s","Everyone whose info is on the form signs with their own FSA ID.","sign",["Student only","Student and one parent","Student and spouse"]],
+DT]}];
+
+F.push({id:"b",n:"Bank account application",o:"Bank or credit union · account opening",L:"https://www.consumerfinance.gov/consumer-tools/bank-accounts/",sh:NA.slice(0,4),f:[
+["Legal name","t","As on your ID.","full"],
+["Date of birth (MM/DD/YYYY)","d","Month/day/year.","dob"],
+["Social Security number","dig","Banks must verify your identity by law.","ssn"],
+["Home address","ad","Where statements and cards go.","st"],
+["What to bring to open the account","s","Banks need a government photo ID and your SSN. A library card or school ID alone won’t do.","Government photo ID + SSN",["Library card + utility bill","School ID only","Government photo ID + SSN"]],
+["Account type you want","s","Checking is for spending. Savings is for keeping money and earning interest.","ty",["Checking","Savings"]],
+["Opt in to overdraft coverage on debit card purchases?","s","It’s your choice. Opting in can mean $30+ fees per overdraft. Declining means the purchase is just declined.","No (opt out)",["Yes, opt in to overdraft coverage on debit card purchases","No (opt out)"]],
+["Payable-on-death beneficiary (blank if none)","t","The person who receives the money if you die, without probate.","pod"],
+SIG,DT]},
+{id:"dd",n:"Direct deposit form",o:"Employer payroll · from a voided check",L:"https://www.consumerfinance.gov/ask-cfpb/what-is-direct-deposit-en-1017/",sh:NA.slice(0,1),f:[
+["Employee name","t","As on payroll records.","full"],
+["Routing number (9 digits)","dig","On a check it’s the first 9-digit number at the bottom left. Wrong digits send your pay to the wrong bank or bounce it.","rt"],
+["Account number","dig","The number right after the routing number. The last short number is the check number, not your account.","an"],
+["Account type","s","Checking or savings, as on the account.","ty",["Checking","Savings"]],
+["How much to deposit","s","Most people choose their entire net pay.","Entire net pay",["Entire net pay","Part of it, rest by paper check"]],
+SIG,DT]});
+J.rt="999000111";J.an="4455667788";J.ty="Checking";J.pod="";
+T.rt="999000222";T.an="1122334455";T.ty="Savings";T.pod="Chidi Bell";
+J.x.b="Wants a basic checking account. Has a California driver license and the Social Security card. No beneficiary.";
+T.x.b="Wants a savings account. Wants husband Chidi Bell to receive the money if she dies. Has a U.S. passport and Social Security card.";
+J.x.dd="<b>Voided check:</b> Pacific Credit Union<br><code>⑆999000111⑆ 4455667788 ⑈ 0102</code><br>Checking account. Wants all of net pay deposited.";
+T.x.dd="<b>Voided check:</b> Bay Savings Bank<br><code>⑆999000222⑆ 1122334455 ⑈ 0310</code><br>Savings account. Wants all of net pay deposited.";
+var SETS=[
+{id:"m",n:"Money basics",d:"Pay, credit, budgets",it:[
+["Gross pay vs. net pay?",["Gross is what you take home","Gross is before taxes and deductions; net is take-home","They’re the same"],1,"Taxes and deductions come out of gross pay, leaving net pay."],
+["Best habit with a credit card?",["Pay only the minimum","Pay the full statement balance each month","Skip months you can’t pay"],1,"Paying in full avoids interest. Minimums let interest pile up and hurt your credit."],
+["An emergency fund is often suggested to cover about…",["3 to 6 months of essential expenses","1 week of spending","1 year of income"],0,"It cushions job loss or big surprise bills."],
+["What does APR stand for?",["Automatic payment request","Account protection rate","Annual percentage rate"],2,"It’s the yearly cost of borrowing, including interest."],
+["Which is a “need” in a budget?",["Concert tickets","Streaming subscriptions","Rent"],2,"Needs come first, then wants and savings."],
+["Debit card purchases take money from…",["Your account right away","A bank loan","Your credit limit"],0,"A debit card spends money you already have. A credit card borrows."]]},
+{id:"t",n:"Taxes",d:"W-2, W-4, 1099, refunds",it:[
+["What do you get in January to file taxes?",["A W-4","A W-2","An I-9"],1,"The W-2 reports yearly wages and tax withheld. The W-4 sets withholding. The I-9 proves you can work."],
+["Which form tells your employer how much tax to withhold?",["W-4","W-2","1040"],0,"You hand the W-4 to your employer when you start."],
+["You overpaid taxes during the year. When you file…",["You owe more","Nothing changes","You get a refund"],2,"A refund is the extra you paid through withholding."],
+["1099-NEC income usually means…",["Tax was already withheld","No tax was withheld, so you may owe it yourself","The income is tax free"],1,"Gig and contract work often needs set-aside money or quarterly payments."],
+["The usual federal filing deadline is…",["January 1","December 31","Mid-April"],2,"It’s April 15 in most years, shifting to the next business day if it lands on a weekend or holiday."],
+["The standard deduction is…",["A fee","A fixed amount that lowers taxable income","A bonus from your employer"],1,"Most people take it instead of itemizing."]]},
+{id:"h",n:"Housing",d:"Leases, deposits, utilities",it:[
+["A security deposit is…",["Money held against damage or unpaid rent, often returned","A fee you never get back","Your first month of rent"],0,"Ask when it’s returned, and photograph the unit at move-in."],
+["Before signing a lease you should…",["Sign fast to hold it","Read it all, especially fees, deposit, and how to end it","Trust verbal promises"],1,"If it isn’t in writing, it’s hard to enforce."],
+["A co-signer is…",["A roommate","A property manager","Someone who agrees to pay if you can’t"],2,"They’re on the hook for your rent, so choose carefully."],
+["A common landlord income rule of thumb is…",["No income check","Income about 3× monthly rent","Income half the rent"],1,"That’s why a $1,450 apartment wants about $4,350 a month."],
+["Your landlord promised a repair by text, not in the lease. Best move?",["Stop paying rent","Ignore it","Keep the texts and ask to add it in writing"],2,"Withholding rent can get you evicted. Written records protect you."],
+["To set up utilities you usually need…",["Proof of address and ID","A passport","Last year’s tax return"],0,"Some also ask for a deposit or credit check."]]},
+{id:"w",n:"Work",d:"Jobs, pay stubs, scams",it:[
+["The I-9 is for…",["Direct deposit","Proving you can legally work in the U.S.","Setting tax withholding"],1,"You complete Section 1; your employer completes Section 2."],
+["A job asks you to pay a fee before you start. This is…",["Required by law","Normal","A scam red flag"],2,"Real employers don’t charge you to hire you."],
+["“At-will” employment means…",["You can only be fired for cause","Either side can end it any time, with legal limits","You must give 6 months notice"],1,"Firing for illegal reasons, like discrimination, is still not allowed."],
+["Your pay looks wrong. First…",["Check your pay stub, then ask payroll in writing","Quit","Ignore it"],0,"Written messages create a record."],
+["A job reference is…",["Your resume","A tax form","Someone who can speak to your work"],2,"Always ask permission first."],
+["A pay stub shows…",["Hours, gross pay, taxes withheld, and net pay","Only your name","Your credit score"],0,"Check it every pay period for mistakes."]]},
+{id:"c",n:"College",d:"Aid, deadlines, support",it:[
+["The FAFSA is used to apply for…",["A passport","Federal student aid","A driver license"],1,"Many states and schools use it for their aid too."],
+["Which never has to be repaid?",["Grants and scholarships","Federal loans","Credit cards"],0,"Loans and cards must be repaid with interest."],
+["Who helps with aid questions at college?",["The parking office","The bookstore","The financial aid office"],2,"Go early. Deadlines are firm."],
+["Work-study is…",["A part-time job funded through aid","A loan","A scholarship essay"],0,"You earn the money by working."],
+["College deadlines are usually…",["Flexible by default","Written in the syllabus and enforced without reminders","Reminded daily"],1,"As one alum told us: nobody is there to make you do anything."],
+["Office hours are for…",["Registering a car","Paying tuition","Getting help from your professor"],2,"Students who go usually do better."]]},
+{id:"g",n:"Who do you call?",d:"Help-seeking practice",it:[
+["Your paycheck is missing hours.",["The IRS","Payroll or your manager","Your landlord"],1,"Start with the people who run payroll, in writing."],
+["You lost your Social Security card.",["Your bank","The DMV","The Social Security Administration"],2,"SSA issues replacements. Never pay a third party."],
+["Your landlord won’t return your deposit.",["Send a written request, then a local tenant group or small claims court","Your employer","The post office"],0,"Keep copies of everything."],
+["An unrecognized charge appears on your account.",["Ignore it","Your bank, using the number on your card","The number in a text message"],1,"Texts about “fraud” are often scams."],
+["A “government” caller wants gift cards.",["Buy them to be safe","Give your SSN","Hang up. Real agencies don’t take gift cards. Report it at ftc.gov"],2,"Gift card demands are always a scam."],
+["Your FAFSA won’t submit.",["Federal Student Aid support or your school’s aid office","The DMV","Your landlord"],0,"They can see what’s blocking it."],
+["You’re hurt at work.",["Wait and see","Tell your supervisor right away and get medical care","Post about it online"],1,"Reporting quickly protects a workers’ comp claim."],
+["You can’t afford a prescription.",["Skip doses","Share with a friend","Ask your doctor or pharmacist for lower-cost options"],2,"Never ration medicine without asking."]]},
+{id:"x",n:"What’s missing?",d:"Spot the missing info and where to get it",it:[
+["A rental application wants a landlord reference, but you’ve never rented. Best?",["Invent a name","Offer a co-signer or employer reference and ask what else they accept","Skip the apartment"],1,"Landlords usually have alternatives. Never make up references."],
+["A form wants your employer’s EIN. Where is it?",["Your Social Security number","Any company’s website","Your offer letter, W-2 (box b), or HR"],2,"It’s printed on your W-2 and your employer can tell you."],
+["Your W-2 hasn’t arrived by mid-February. First step?",["Ask your employer’s payroll, then call the IRS if still missing","Guess your wages","Wait until next year"],0,"You still have to file on time."],
+["A passport needs a certified birth certificate. Where do you order it?",["The vital records office of the state or county where you were born","Your school","The post office"],0,"Order early because it can take weeks."],
+["The FAFSA asks for parents’ income. Where does it come from?",["Your pay stub","Their tax return or IRS data transfer","Your bank balance"],1,"Ask your parents early so you don’t miss a deadline."],
+["I-9 Section 2: you only have a library card. What now?",["Use the library card","Gather acceptable documents, since a library card isn’t on the lists","Skip Section 2"],1,"Check the official lists of acceptable documents. You have 3 business days."]]}];
+var LS=[
+["Gross vs. net pay","Gross pay is what you earn before anything comes out. Net pay is what lands in your account after taxes and deductions. Budget with net pay."],
+["W-4 vs. W-2 vs. 1099","W-4: you tell your employer how much tax to withhold. W-2: your employer reports your yearly pay in January. 1099: reports contract or gig income, usually with no tax withheld."],
+["How a lease works","A lease is a contract with dates, rent, fees, and rules for ending it. Get promises in writing, photograph the unit at move-in, and know how and when the deposit is returned."],
+["Credit basics","A credit score reflects whether you pay on time and how much of your limit you use. Pay at least on time, ideally in full, and keep balances low."],
+["Reading a pay stub","Look for hours, gross pay, each tax and deduction, and net pay. Check it every pay period. Errors are far easier to fix early."],
+["Scam red flags","Pressure to act now, gift cards or wire transfers, fees to get a job, and unexpected texts or calls about “problems” are all warning signs. Hang up and contact the real company yourself."],
+["Documents to keep safe","Keep your Social Security card, birth certificate, and passport somewhere secure, not in your wallet. Keep copies of leases, tax returns, and pay stubs."],
+["How to ask for help","Say who you are, what happened, what you’ve tried, and what you need by when. Put it in writing so there’s a record."],
+["A simple budget","A common starting point: about half of take-home pay for needs, 30% for wants, 20% for savings and debt. Adjust it to your life."],
+["College deadlines","Financial aid, registration, and drop dates are set in advance and rarely extended. Put them in your calendar the day you get them."]];
+var BG=[["First form","Finish a Learn form",function(){return Object.keys(S.done).length>=1}],
+["Solo flyer","Finish a Try-alone form",function(){return Object.keys(S.sc).length>=1}],
+["Perfect first try","100% on a solo first try",function(){return Object.keys(S.sc).some(function(k){return S.sc[k]===100})}],
+["Easy sweep","Learn every Easy form",function(){return F.every(function(f,i){return DIFF[f.id]>1||S.done[i]})}],
+["Expert","Learn an Expert form",function(){return F.some(function(f,i){return DIFF[f.id]===4&&S.done[i]})}],
+["Bookworm","Read 5 lessons",function(){return Object.keys(S.rd).length>=5}],
+["Quiz whiz","90%+ on any practice set",function(){return Object.keys(S.qs).some(function(k){return S.qs[k]>=90})}],
+["Knows who to call","Finish Who do you call?",function(){return S.qs.g!==undefined}],
+["Eagle eye","90%+ proofreading a form",function(){return Object.keys(S.rv).some(function(k){return S.rv[k]>=90})}],["Photographic memory","90%+ in challenge mode without looking",function(){return Object.keys(S.hc).length>=1}],["Quest hero","Complete every quest",function(){return QU.every(qd)}],["Full adult","Learn every form",function(){return Object.keys(S.done).length>=F.length}]];
+var RK=[[0,"Newcomer"],[150,"Apprentice"],[400,"Practitioner"],[800,"Pro"],[1300,"Independent adult"],[2000,"Paperwork legend"]];
+function xp(){var t=Object.keys(S.done).length*50;Object.keys(S.sc).forEach(function(k){t+=S.sc[k]});Object.keys(S.qs).forEach(function(k){t+=Math.round(S.qs[k]/2)});Object.keys(S.rv).forEach(function(k){t+=Math.round(S.rv[k]/4)});QU.forEach(function(q){if(qd(q))t+=100});return t+Object.keys(S.rd).length*10}
+function rank(x){var r=0;RK.forEach(function(k,i){if(x>=k[0])r=i});return r}
+function load(){try{var d=JSON.parse(localStorage.getItem("plab1")||"{}");S.done=d.done||{};S.sc=d.sc||{};S.qs=d.qs||{};S.rd=d.rd||{};S.miss=d.miss||{};S.rv=d.rv||{};S.hc=d.hc||{}}catch(e){}}
+function save(){try{localStorage.setItem("plab1",JSON.stringify({done:S.done,sc:S.sc,qs:S.qs,rd:S.rd,miss:S.miss,rv:S.rv,hc:S.hc}))}catch(e){}}
+function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function setOf(){return SETS.filter(function(x){return x.id===S.sid})[0]}
+function runSet(id){S.sid=id;S.qi=0;S.ok=0;S.pk=-1;S.v="set";S.ord=shuf(setOf().it.map(function(_,i){return i}));qs()}
+function qs(){var s=setOf(),n=s.it.length;
+if(S.qi>=n){var p=Math.round(100*S.ok/n);S.qs[S.sid]=Math.max(S.qs[S.sid]||0,p);save();$('<div class="paper"><h2>'+s.n+'</h2><p><span class="score">'+S.ok+'/'+n+'</span></p><p>'+(p>=90?"Excellent.":p>=60?"Solid. Retry to push higher.":"Worth another pass. Read the explanations and retry.")+'</p><button class="btn" onclick="runSet(\''+s.id+'\')">Try again</button><button class="btn alt" onclick="S.tab=\'prac\';home()">Back</button></div>');return}
+var it=s.it[S.ord[S.qi]],h='<p><button class="hintbtn" onclick="S.tab=\'prac\';home()">← Back</button></p><div class="paper"><h2>'+s.n+'</h2><p class="sub">Question '+(S.qi+1)+' of '+n+'</p><p><b>'+it[0]+'</b></p>';
+h+=it[1].map(function(o,k){var c=S.pk<0?"":k===it[2]?" ok":k===S.pk?" no":"";return '<button class="opt'+c+'" '+(S.pk<0?'':'disabled ')+'onclick="pk('+k+')">'+esc(o)+'</button>'}).join("");
+if(S.pk>=0)h+='<div class="fb'+(S.pk===it[2]?' ok':'')+'"><b>'+(S.pk===it[2]?'Right.':'Not quite.')+'</b>'+it[3]+'</div><button class="btn" onclick="S.qi++;S.pk=-1;qs()">'+(S.qi+1>=n?'Finish':'Next')+'</button>';
+$(h+'</div>')}
+function pk(k){var it=setOf().it[S.ord[S.qi]];if(k===it[2])S.ok++;S.pk=k;qs()}
+var QU=[["Start your first job","W-4, I-9 and direct deposit",["w4","i9","dd"]],["Move out","Bank account, rental application, driver license",["b","r","d"]],["Go to college","Social Security card, FAFSA, bank account",["s","f","b"]],["Adult essentials","Voter registration, passport, tax return",["v","p","c"]]];
+var RO={w4:"wrong tax withheld, so a smaller paycheck or a bill in April",i9:"your start date can be delayed",c:"the IRS returns it or sends a notice",v:"your registration is rejected and you may miss an election",s:"the card is delayed or mailed to the wrong place",d:"the DMV sends you home without a license",p:"the State Department returns it and you lose time and fees",r:"your application is denied or goes to the back of the line",f:"aid can be delayed or reduced",b:"the bank can’t open the account",dd:"your pay is late or goes to the wrong account"};
+function fi(id){for(var i=0;i<F.length;i++)if(F[i].id===id)return i;return -1}
+function qd(q){return q[2].every(function(id){return S.sc[fi(id)]>=70})}
+function quests(){return '<h2>Quests</h2><div class="grid">'+QU.map(function(q){var k=q[2].filter(function(id){return S.sc[fi(id)]>=70}).length;return '<div class="card" style="border-top-color:'+(qd(q)?'var(--good)':'var(--line)')+'"><h3>'+q[0]+'</h3><small>'+q[1]+'</small><span class="chip'+(qd(q)?' g':'')+'">'+k+' of '+q[2].length+' passed</span><span class="chip">+100 XP</span></div>'}).join("")+'</div><p class="sub">Pass every form in a quest with 70% or better on your first solo try.</p>'}
+function hardT(){return '<p><label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox"'+(S.hard?' checked':'')+' onchange="S.hard=this.checked?1:0"> <span><b>Challenge mode:</b> in Try mode the papers are hidden until you look them up. 90%+ without looking earns a badge.</span></label></p>'}
+function weak(){var k=Object.keys(S.miss).sort(function(a,b){return S.miss[b]-S.miss[a]}).slice(0,5);return '<h2 style="margin-top:16px">Weak spots</h2>'+(k.length?k.map(function(x){var q=x.split("|"),f=F[fi(q[0])],fd=f.f[q[1]];return '<div class="fb"><b>'+fd[0]+'</b> in '+f.n+' · missed '+S.miss[x]+'×<div class="why">'+fd[2]+'</div></div>'}).join(""):'<p class="sub">Fields you miss on solo tries will show up here so you can review them.</p>')}
+function sheet(i){var f=F[i];$('<p><button class="hintbtn" onclick="home()">← All forms</button></p><div class="paper"><h2>Study sheet: '+f.n+'</h2><p class="sub">Every field, what it means, and the answer for '+J.first+'.</p>'+f.f.map(function(fd){return '<div class="fb ok"><b>'+fd[0]+'</b>'+fd[2]+'<div class="exp">'+J.first+': '+esc(shown(fd,J))+'</div></div>'}).join("")+'</div>')}
+function cor(fd,P){var k=fd[1],a=ans(fd,P);
+if(k==="s"){var o=fd[4].filter(function(x){return x!==a});return o[Math.floor(Math.random()*o.length)]}
+if(k==="c")return a==="1"?"":"1";if(k==="dt")return "1/5/27";if(a==="")return "see attached";
+if(k==="d"){var p=a.split("/");return p[0]!==p[1]?p[1]+"/"+p[0]+"/"+p[2]:p[0]+"/"+p[1]+"/"+(Number(p[2])+1)}
+if(/\d/.test(a))return a.replace(/\d(?!.*\d)/,function(d){return (Number(d)+1)%10});
+return a.length>3&&a.charAt(1)!==a.charAt(2)?a.charAt(0)+a.charAt(2)+a.charAt(1)+a.slice(3):a+"s"}
+function dv(fd,v){return esc(fd[1]==="c"?(v==="1"?"checked":"unchecked"):v===""?"(blank)":v)}
+function pr(i){var f=F[i],idx=shuf(f.f.map(function(_,j){return j})).slice(0,3);S.pf={i:i,bad:idx,fl:{},vals:f.f.map(function(fd,j){return idx.indexOf(j)>-1?cor(fd,T):(fd[1]==="dt"?"01/05/2027":ans(fd,T))})};S.v="pr";prd()}
+function prd(){var g=S.pf,f=F[g.i];$('<p><button class="hintbtn" onclick="home()">← All forms</button></p><div class="layout"><div><div class="src"><h3>'+T.full+'’s papers</h3>'+f.sh.map(function(p){return p[0]+': '+T[p[1]]}).join("<br>")+'<br><br>'+T.x[f.id]+'</div></div><div class="paper"><h2>Proofread: '+f.n+'</h2><p class="sub">Someone filled this out for '+T.first+'. Exactly 3 fields have mistakes. Tick the ones that look wrong.</p>'+f.f.map(function(fd,j){return '<div class="f"><label class="chk" style="display:flex;gap:10px"><input type="checkbox"'+(g.fl[j]?' checked':'')+' onchange="S.pf.fl['+j+']=this.checked"><span><b>'+fd[0]+'</b><br>'+dv(fd,g.vals[j])+'</span></label></div>'}).join("")+'<button class="btn" onclick="prs()">Check my answers</button></div></div>')}
+function prs(){var g=S.pf,f=F[g.i],hit=0,fa=0;Object.keys(g.fl).forEach(function(j){if(g.fl[j]){if(g.bad.indexOf(Number(j))>-1)hit++;else fa++}});var p=Math.max(0,Math.round(100*(hit-fa*0.5)/3));S.rv[g.i]=Math.max(S.rv[g.i]||0,p);save();
+$('<div class="paper"><h2>Proofread results: '+f.n+'</h2><p><span class="score">'+hit+'/3</span> mistakes found'+(fa?', '+fa+' false alarm'+(fa>1?'s':''):'')+'.</p>'+g.bad.map(function(j){var fd=f.f[j];return '<div class="fb'+(g.fl[j]?' ok':'')+'"><b>'+fd[0]+(g.fl[j]?' (you caught it)':' (you missed it)')+'</b>Written: '+dv(fd,g.vals[j])+'<div class="exp">Correct: '+esc(shown(fd,T))+'</div><div class="why">'+fd[2]+'</div></div>'}).join("")+'<button class="btn" onclick="pr('+g.i+')">Another round</button><button class="btn alt" onclick="home()">All forms</button></div>')}
+function tab(t){S.tab=t;home()}
+function rdl(i){S.rd[i]=1;save();home()}
+function forms(){var n=Object.keys(S.sc).length,avg=n?Math.round(Object.keys(S.sc).reduce(function(t,k){return t+S.sc[k]},0)/n):0;
+return '<p class="sub">'+F.length+' forms real adults file, sorted easiest to hardest and colored by difficulty: green is easy, blue is medium, orange is hard, pink is expert. For each, <b>learn it</b> with Jordan, then <b>try it alone</b> for Maya with no hints.</p><p><span class="chip g">'+Object.keys(S.done).length+' of '+F.length+' learned</span><span class="chip">'+(n?'First-try average: '+avg+'%':'No solo tries yet')+'</span></p>'+hardT()+quests()+'<h2 style="margin-top:16px">All forms</h2><div class="grid">'+F.map(function(f,i){return {f:f,i:i}}).sort(function(a,b){return DIFF[a.f.id]-DIFF[b.f.id]||a.i-b.i}).map(function(o){var f=o.f,i=o.i;return '<div class="card d'+DIFF[f.id]+'"><h3>'+f.n+'</h3><small>'+f.o+'</small><span class="chip dl">'+DN[DIFF[f.id]]+'</span>'+(S.done[i]?'<span class="chip g">Learned</span>':'')+(S.sc[i]!==undefined?'<span class="chip g">First try: '+S.sc[i]+'%</span>':'')+'<br><button class="btn" onclick="go('+i+',\'learn\')">Learn</button><button class="btn alt" '+(S.done[i]?'':'disabled ')+'onclick="go('+i+',\'try\')">Try it alone</button><br><button class="btn alt" '+(S.done[i]?'':'disabled ')+'onclick="pr('+i+')">Proofread</button><button class="btn alt" onclick="sheet('+i+')">Study sheet</button></div>'}).join("")+'</div><p class="sub" style="margin-top:16px">Simplified for practice. Use the official form for real filing. Scores compare you only with your own first tries.</p>'}
+function lessons(){return '<p class="sub">Short reads. Mark each as read for XP.</p>'+LS.map(function(l,i){return '<details class="card" style="margin-bottom:10px"><summary><b>'+l[0]+'</b>'+(S.rd[i]?' <span class="chip g">Read</span>':'')+'</summary><p style="margin-top:8px">'+l[1]+'</p>'+(S.rd[i]?'':'<button class="btn alt" onclick="rdl('+i+')">Mark as read</button>')+'</details>'}).join("")}
+function prac(){return '<p class="sub">Quick sets with an explanation after every answer. Your best score is saved.</p><div class="grid">'+SETS.map(function(s){return '<div class="card"><h3>'+s.n+'</h3><small>'+s.d+' · '+s.it.length+' questions</small>'+(S.qs[s.id]!==undefined?'<span class="chip g">Best: '+S.qs[s.id]+'%</span><br>':'')+'<button class="btn" onclick="runSet(\''+s.id+'\')">Start</button></div>'}).join("")+'</div>'}
+function me(){var x=xp(),r=rank(x),nx=RK[r+1],pc=nx?Math.round(100*(x-RK[r][0])/(nx[0]-RK[r][0])):100;
+return '<div class="paper"><h2>'+RK[r][1]+'</h2><p>'+x+' XP'+(nx?' · '+(nx[0]-x)+' to '+nx[1]:' · top rank')+'</p><div class="bar"><i style="width:'+pc+'%"></i></div><p class="sub">XP: 50 per form learned, up to 100 per solo first try, up to 50 per practice set, 10 per lesson.</p></div><h2 style="margin-top:16px">Badges</h2><div class="grid">'+BG.map(function(b){var on=b[2]();return '<div class="card bd'+(on?' on':'')+'"><h3>'+b[0]+'</h3><small>'+b[1]+'</small>'+(on?'<span class="chip g">Earned</span>':'')+'</div>'}).join("")+'</div>'+weak()+'<p style="margin-top:16px"><button class="btn alt" onclick="if(S.rc){S.done={};S.sc={};S.qs={};S.rd={};S.miss={};S.rv={};S.hc={};S.rc=0;save()}else{S.rc=1}home()">'+(S.rc?'Click again to erase all progress':'Reset progress')+'</button></p>'}
+function docs(){var files=[
+["Paperwork Lab 1 - Start Here Lessons and Quizzes.pdf","Start Here: Lessons and Quizzes","Introductory lessons and knowledge checks."],
+["Paperwork Lab 2 - Learn the Forms with Jordan.pdf","Learn the Forms with Jordan","Guided walkthroughs using Jordan’s example information."],
+["Paperwork Lab 3 - Try the Forms Alone.pdf","Try the Forms Alone","Independent practice with a different fictional applicant."],
+["Paperwork Lab 4 - Proofread the Forms.pdf","Proofread the Forms","Practice identifying errors in completed forms."],
+["Paperwork Lab 5 - Answer Key.pdf","Answer Key","Answers and explanations for the practice materials."],
+["index.html","Interactive Paperwork Lab · HTML file","Download a copy of the web app."]
+];return '<p class="sub">Download the project guides, practice materials, answer key, or the HTML application file. Keep these files in the same folder as the website for the download links to work.</p><div class="grid">'+files.map(function(f,i){return '<div class="card"><h3>'+f[1]+'</h3><small>'+f[0]+'</small><p>'+f[2]+'</p><a class="btn" style="display:inline-block;text-decoration:none" href="'+encodeURI(f[0])+'" download="'+f[0]+'">Download file</a></div>'}).join("")+'</div>'}
+function home(){S.v="home";var x=xp();$('<h1>Interactive Paperwork Lab</h1><p><span class="chip g">'+RK[rank(x)][1]+'</span><span class="chip">'+x+' XP</span></p><div>'+[["forms","Forms"],["learn","Lessons"],["prac","Practice"],["docs","Documentation"],["me","Progress"]].map(function(t){return '<button class="tabb'+(S.tab===t[0]?' on':'')+'" onclick="tab(\''+t[0]+'\')">'+t[1]+'</button>'}).join("")+'</div>'+(S.tab==="learn"?lessons():S.tab==="prac"?prac():S.tab==="docs"?docs():S.tab==="me"?me():forms()))}
+var DIFF={b:2,dd:1,v:1,s:1,d:2,p:2,r:2,w4:3,i9:3,f:4,c:4},DN=["","Easy","Medium","Hard","Expert"];
+var S={v:"home",tab:"forms",i:0,m:"learn",val:{},res:null,done:{},sc:{},qs:{},rd:{},miss:{},rv:{},hc:{},hard:0,looks:0,peek:0};
+var $=function(h){document.getElementById("app").innerHTML=h;window.scrollTo(0,0)};
+var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
+var PP=function(){return S.m==="learn"?J:T};
+function ans(fd,P){var a=fd[3];return typeof a==="function"?a(P):(P.hasOwnProperty(a)?P[a]:a)}
+function chk(fd,v,P){var k=fd[1],a=ans(fd,P),e=a==="";v=v||"";
+if(k==="dt")return DATE.test(v.trim());if(k==="s")return v===a;if(k==="c")return (v==="1")===(a==="1");
+if(e)return !v.trim();if(!v.trim())return false;
+if(k==="t")return norm(v)===norm(a);if(k==="dig")return dg(v)===dg(a);if(k==="d")return v.trim()===a;if(k==="n")return num(v)===Number(a);
+if(k==="ad"){var q=norm(a).split(" ").slice(0,2).join(" "),u=P.st.indexOf(",")>-1?norm(P.st.split(",")[1]):"",n=norm(v);return n.indexOf(q)>-1&&(!u||n.indexOf(u)>-1)}
+if(k==="cz"){var z=a.split(" ").pop();return norm(v).indexOf(norm(a.split(",")[0]))>-1&&v.indexOf(z)>-1}
+if(k==="ct"){return norm(v).indexOf(norm(a.split(",")[0].split(" ")[0]))>-1&&dg(v).indexOf(dg(a))>-1}
+return false}
+function shown(fd,P){var a=ans(fd,P);return fd[1]==="dt"?"today’s date, MM/DD/YYYY":a===""?"(leave blank)":fd[1]==="c"?(a==="1"?"checked":"unchecked"):a}
+function go(i,m){S.v="form";S.i=i;S.m=m;S.val={};S.res=null;S.looks=0;S.peek=0;draw()}
+function draw(){var f=F[S.i],P=PP(),L=S.m==="learn",bad={};(S.res||[]).forEach(function(r){bad[r.j]=1});
+var h='<p><button class="hintbtn" onclick="home()">← All forms</button></p><div class="layout"><div>'+(S.m==="try"&&S.hard&&!S.peek?'<div class="src"><h3>Papers hidden (challenge mode)</h3>Work from memory, or look them up. Looking up costs you the challenge badge.<br><button class="btn alt" type="button" onclick="S.peek=1;S.looks++;draw()">Look up papers</button></div>':'')+'<div class="src"'+(S.m==="try"&&S.hard&&!S.peek?' hidden':'')+'><h3>'+P.full+'’s papers</h3>'+f.sh.map(function(p){return p[0]+': '+P[p[1]]}).join("<br>")+'<br><br>'+P.x[f.id]+'</div></div><form class="paper" onsubmit="return false"><header><h2>'+f.n+'</h2><small>'+f.o+' · '+(L?'<b>Learn mode:</b> tap ? for the how and why':'<b>Try mode:</b> no help')+'</small><br><a class="alt-link" href="'+f.L+'" target="_blank" rel="noopener">See the official form</a><br><small id="pc"></small></header>';
+f.f.forEach(function(fd,j){var v=S.val[j]||"",c,hb=L&&fd[2]?' <button type="button" class="hintbtn" onclick="hint('+j+')">? explain</button>':'';
+if(fd[1]==="s")c='<select id="f'+j+'" onchange="V('+j+',this.value)"><option value="">Choose…</option>'+fd[4].map(function(o){return '<option'+(o===v?' selected':'')+'>'+esc(o)+'</option>'}).join("")+'</select>';
+else if(fd[1]==="c")c='<label class="chk"><input type="checkbox"'+(v==="1"?' checked':'')+' onchange="V('+j+',this.checked?\'1\':\'\')"><span>'+fd[0]+'</span></label>';
+else c='<input type="text" id="f'+j+'" value="'+esc(v)+'" autocomplete="off" oninput="V('+j+',this.value)">';
+h+='<div class="f'+(bad[j]?' err':'')+'">'+(fd[1]==="c"?c+hb:'<label for="f'+j+'">'+fd[0]+hb+'</label>'+c)+'</div>'});
+$(h+'<button class="btn" onclick="sub()">Submit form</button></form></div><div id="modal"></div>');pc()}
+function V(j,v){S.val[j]=v;pc()}
+function pc(){var e=document.getElementById("pc");if(e){var k=0;F[S.i].f.forEach(function(fd,j){if(S.val[j])k++});e.textContent=k+" of "+F[S.i].f.length+" fields filled (some should stay blank)"}}
+function hint(j){var fd=F[S.i].f[j];document.getElementById("modal").innerHTML='<div class="modal" onclick="cm()"><div role="dialog" onclick="event.stopPropagation()"><h3>'+fd[0]+'</h3><p>'+fd[2]+'</p><p class="exp">Answer for '+J.first+': '+esc(shown(fd,J))+'</p><button class="btn" onclick="fill('+j+')">Fill it in</button><button class="btn alt" onclick="cm()">Close</button></div></div>'}
+function cm(){document.getElementById("modal").innerHTML=""}
+function fill(j){var fd=F[S.i].f[j],a=ans(fd,J);S.val[j]=fd[1]==="dt"?"01/01/2027":a;draw()}
+function sub(){var f=F[S.i],P=PP(),e=[];f.f.forEach(function(fd,j){if(!chk(fd,S.val[j],P)){e.push({j:j,fd:fd,v:S.val[j]||""});if(S.m==="try"){var k=f.id+"|"+j;S.miss[k]=(S.miss[k]||0)+1}}});S.res=e;var n=f.f.length;if(S.m==="try"&&S.hard&&!S.looks&&e.length<=n*0.1)S.hc[S.i]=1;
+if(S.m==="try"&&S.sc[S.i]===undefined)S.sc[S.i]=Math.round(100*(n-e.length)/n);save();
+if(S.m==="learn"&&!e.length)S.done[S.i]=true;save();fb()}
+function fb(){var f=F[S.i],P=PP(),e=S.res,n=f.f.length,h='<div class="paper"><h2>Feedback: '+f.n+'</h2><p class="sub">'+(S.m==="learn"?'Learn mode with '+J.first:'On your own, for '+T.first)+'</p>';
+if(!e.length)h+='<div class="fb ok"><b>No mistakes.</b>Every field is correct.</div>';
+else{h+='<div class="fb"><b>Real-life outcome: '+(e.length>2?'rejected':'sent back for corrections')+'.</b>Likely consequence: '+(RO[f.id]||'delays')+'.</div><p><span class="score">'+(n-e.length)+'/'+n+'</span> correct. Here’s what to fix:</p>';e.forEach(function(r){var tf=typeof r.fd[4]==="function"?r.fd[4]:null,m=tf?tf(r.v,P):0;h+='<div class="fb"><b>'+r.fd[0]+(r.v.trim()?'':' (left blank)')+'</b>'+(m||'That doesn’t match the papers.')+'<div class="exp">Correct: '+esc(shown(r.fd,P))+'</div><div class="why">'+r.fd[2]+'</div></div>'})}
+h+='<p>'+(e.length?'<button class="btn alt" onclick="draw()">Fix my mistakes</button>':'');
+if(S.m==="learn"&&!e.length)h+='<button class="btn" onclick="go('+S.i+',\'try\')">Now try it on your own</button>';
+h+='<button class="btn alt" onclick="home()">All forms</button></p></div>';$(h)}
+load();home();
+</script>
+</body>
+</html>
